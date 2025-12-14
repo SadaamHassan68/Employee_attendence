@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login - Face Recognition Attendance{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="glass-card fade-in-up">
+                <div class="text-center mb-4">
+                    <i class="bi bi-shield-lock" style="font-size: 4rem; color: var(--primary-color);"></i>
+                    <h2 class="mt-3">Admin Login</h2>
+                    <p class="text-secondary">Access the admin dashboard</p>
+                </div>
+
+                <form method="POST" id="loginForm">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-gradient w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Login
+                    </button>
+                </form>
+
+                <div class="mt-4 text-center">
+                    <p class="text-secondary small">
+                        Default credentials: admin@system.com / admin123
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

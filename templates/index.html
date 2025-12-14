@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <h1 class="fade-in-up">Face Recognition Attendance System</h1>
+                <p class="fade-in-up" style="animation-delay: 0.2s;">
+                    Automated, Intelligent, and Secure Employee Attendance Tracking
+                </p>
+
+                <div class="row mt-5 g-4">
+                    <div class="col-md-4 fade-in-up" style="animation-delay: 0.3s;">
+                        <div class="glass-card text-center">
+                            <i class="bi bi-camera-fill" style="font-size: 3rem; color: var(--primary-color);"></i>
+                            <h4 class="mt-3">AI-Powered Recognition</h4>
+                            <p class="text-secondary">Advanced facial recognition technology for accurate identification
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 fade-in-up" style="animation-delay: 0.4s;">
+                        <div class="glass-card text-center">
+                            <i class="bi bi-clock-fill" style="font-size: 3rem; color: var(--success-color);"></i>
+                            <h4 class="mt-3">Real-Time Tracking</h4>
+                            <p class="text-secondary">Instant check-in/check-out with automatic late detection</p>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 fade-in-up" style="animation-delay: 0.5s;">
+                        <div class="glass-card text-center">
+                            <i class="bi bi-graph-up-arrow" style="font-size: 3rem; color: var(--info-color);"></i>
+                            <h4 class="mt-3">Detailed Reports</h4>
+                            <p class="text-secondary">Comprehensive analytics and attendance reports</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 fade-in-up" style="animation-delay: 0.6s;">
+                    <a href="{{ url_for('employee_register') }}" class="btn btn-gradient btn-lg me-3">
+                        <i class="bi bi-person-plus"></i> Register Employee
+                    </a>
+                    <a href="{{ url_for('mark_attendance') }}" class="btn btn-success-gradient btn-lg">
+                        <i class="bi bi-camera-video"></i> Mark Attendance
+                    </a>
+                </div>
+
+                <div class="mt-4 fade-in-up" style="animation-delay: 0.7s;">
+                    <a href="{{ url_for('admin_login') }}" class="text-secondary">
+                        <i class="bi bi-shield-lock"></i> Admin Access
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

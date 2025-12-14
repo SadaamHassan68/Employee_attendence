@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Face Capture - Face Recognition Attendance{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="glass-card fade-in-up">
+                <div class="text-center mb-4">
+                    <i class="bi bi-camera-fill" style="font-size: 4rem; color: var(--success-color);"></i>
+                    <h2 class="mt-3">Face Capture</h2>
+                    <p class="text-secondary">Capture {{ config.FACE_SAMPLES_PER_EMPLOYEE }} face images for {{
+                        employee.name }}</p>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Progress</span>
+                        <span id="progressText" class="text-secondary">0 / {{ config.FACE_SAMPLES_PER_EMPLOYEE }}</span>
+                    </div>
+                    <div class="progress" style="height: 10px; border-radius: 10px; background: rgba(255,255,255,0.1);">
+                        <div id="progressBar" class="progress-bar" role="progressbar"
+                            style="width: 0%; background: var(--success-gradient);">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video Container -->
+                <div class="video-container mb-4">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+
+                <!-- Instructions -->
+                <div class="alert alert-info mb-4">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Instructions:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Position your face in the center of the camera</li>
+                        <li>Ensure good lighting</li>
+                        <li>Look directly at the camera</li>
+                        <li>Click "Capture" to take each photo</li>
+                    </ul>
+                </div>
+
+                <!-- Capture Button -->
+                <div class="text-center">
+                    <button id="captureBtn" class="btn btn-success-gradient btn-lg" onclick="captureFace()">
+                        <i class="bi bi-camera"></i> Capture Face
+                    </button>
+                    <button id="completeBtn" class="btn btn-gradient btn-lg" style="display: none;"
+                        onclick="window.location.href='{{ url_for('index') }}'">
+                        <i class="bi bi-check-circle"></i> Complete Registration
+                    </button>
+                </div>
+
+                <!-- Status Messages -->
+                <div id="statusMessage" class="mt-4"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const employeeId = {{ employee.id }};
+    const requiredSamples = {{ config.FACE_SAMPLES_PER_EMPLOYEE }};
+    let capturedCount = 0;
+
+    // Initialize webcam on page load
+    window.addEventListener('load', async () => {
+        const success = await initWebcam('video');
+        if (!success) {
+            document.getElementById('captureBtn').disabled = true;
+        }
+    });
+
+    // Capture face function
+    async function captureFace() {
+        const captureBtn = document.getElementById('captureBtn');
+        const originalText = captureBtn.innerHTML;
+
+        // Disable button and show loading
+        captureBtn.disabled = true;
+        captureBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div> Capturing...';
+
+        try {
+            // Capture image from video
+            const imageData = captureImage('video', 'canvas');
+            const blob = dataURLtoBlob(imageData);
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('employee_id', employeeId);
+            formData.append('image', blob, 'face.jpg');
+
+            // Send to server
+            const response = await fetch('/api/save-face-data', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                capturedCount = result.sample_count;
+                updateProgress(capturedCount, requiredSamples);
+                showStatusMessage(result.message, 'success');
+
+                // Check if we've captured enough samples
+                if (capturedCount >= requiredSamples) {
+                    document.getElementById('captureBtn').style.display = 'none';
+                    document.getElementById('completeBtn').style.display = 'inline-block';
+                    stopWebcam();
+                    showStatusMessage('✅ All face samples captured successfully! You can now complete registration.', 'success');
+                }
+            } else {
+                showStatusMessage('❌ ' + result.message, 'danger');
+            }
+        } catch (error) {
+            showStatusMessage('❌ Error capturing face: ' + error.message, 'danger');
+        } finally {
+            // Re-enable button
+            captureBtn.disabled = false;
+            captureBtn.innerHTML = originalText;
+        }
+    }
+
+    // Update progress bar
+    function updateProgress(current, total) {
+        const percentage = (current / total) * 100;
+        document.getElementById('progressBar').style.width = percentage + '%';
+        document.getElementById('progressText').textContent = current + ' / ' + total;
+    }
+
+    // Show status message
+    function showStatusMessage(message, type) {
+        const statusDiv = document.getElementById('statusMessage');
+        statusDiv.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+    }
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        stopWebcam();
+    });
+</script>
+{% endblock %}

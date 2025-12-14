@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Face Recognition Attendance{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="fade-in-up">
+                <i class="bi bi-speedometer2"></i> Admin Dashboard
+            </h1>
+            <p class="text-secondary fade-in-up">Welcome back, {{ session.admin_email }}</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3 fade-in-up" style="animation-delay: 0.1s;">
+            <div class="stat-card">
+                <i class="bi bi-people-fill" style="font-size: 2rem; color: var(--primary-color);"></i>
+                <div class="stat-number">{{ total_employees }}</div>
+                <div class="stat-label">Total Employees</div>
+            </div>
+        </div>
+
+        <div class="col-md-3 fade-in-up" style="animation-delay: 0.2s;">
+            <div class="stat-card">
+                <i class="bi bi-check-circle-fill" style="font-size: 2rem; color: var(--success-color);"></i>
+                <div class="stat-number">{{ present_count }}</div>
+                <div class="stat-label">Present Today</div>
+            </div>
+        </div>
+
+        <div class="col-md-3 fade-in-up" style="animation-delay: 0.3s;">
+            <div class="stat-card">
+                <i class="bi bi-clock-fill" style="font-size: 2rem; color: var(--warning-color);"></i>
+                <div class="stat-number">{{ late_count }}</div>
+                <div class="stat-label">Late Today</div>
+            </div>
+        </div>
+
+        <div class="col-md-3 fade-in-up" style="animation-delay: 0.4s;">
+            <div class="stat-card">
+                <i class="bi bi-x-circle-fill" style="font-size: 2rem; color: var(--danger-color);"></i>
+                <div class="stat-number">{{ total_employees - present_count }}</div>
+                <div class="stat-label">Absent Today</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Attendance -->
+    <div class="row">
+        <div class="col-12 fade-in-up" style="animation-delay: 0.5s;">
+            <div class="glass-card">
+                <h4 class="mb-4">
+                    <i class="bi bi-clock-history"></i> Recent Attendance
+                </h4>
+
+                {% if recent_attendance %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Date</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_attendance %}
+                            <tr>
+                                <td>
+                                    <strong>{{ record.employee.name }}</strong><br>
+                                    <small class="text-secondary">{{ record.employee.department }}</small>
+                                </td>
+                                <td>{{ record.date.strftime('%b %d, %Y') }}</td>
+                                <td>
+                                    {% if record.check_in %}
+                                    {{ record.check_in.strftime('%I:%M %p') }}
+                                    {% else %}
+                                    <span class="text-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.check_out %}
+                                    {{ record.check_out.strftime('%I:%M %p') }}
+                                    {% else %}
+                                    <span class="text-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.status == 'On-time' %}
+                                    <span class="badge badge-success">On-time</span>
+                                    {% elif record.status == 'Late' %}
+                                    <span class="badge badge-warning">Late</span>
+                                    {% else %}
+                                    <span class="badge badge-danger">Absent</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-secondary py-4">No attendance records yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12 fade-in-up" style="animation-delay: 0.6s;">
+            <div class="glass-card text-center">
+                <h5 class="mb-3">Quick Actions</h5>
+                <a href="{{ url_for('admin_employees') }}" class="btn btn-gradient me-2">
+                    <i class="bi bi-people"></i> Manage Employees
+                </a>
+                <a href="{{ url_for('admin_reports') }}" class="btn btn-success-gradient">
+                    <i class="bi bi-file-earmark-bar-graph"></i> View Reports
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

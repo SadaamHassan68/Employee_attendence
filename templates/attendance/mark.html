@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance - Face Recognition Attendance{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="glass-card fade-in-up">
+                <div class="text-center mb-4">
+                    <i class="bi bi-camera-video-fill" style="font-size: 4rem; color: var(--info-color);"></i>
+                    <h2 class="mt-3">Mark Attendance</h2>
+                    <p class="text-secondary">Position your face in front of the camera</p>
+                </div>
+
+                <!-- Video Container -->
+                <div class="video-container mb-4">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+
+                <!-- Instructions -->
+                <div class="alert alert-info mb-4">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>How it works:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Look directly at the camera</li>
+                        <li>Ensure your face is well-lit and clearly visible</li>
+                        <li>Click "Mark Attendance" to check in or check out</li>
+                        <li>Your attendance will be recorded automatically</li>
+                    </ul>
+                </div>
+
+                <!-- Mark Attendance Button -->
+                <div class="text-center">
+                    <button id="markBtn" class="btn btn-gradient btn-lg" onclick="markAttendance()">
+                        <i class="bi bi-check-circle"></i> Mark Attendance
+                    </button>
+                </div>
+
+                <!-- Status Messages -->
+                <div id="statusMessage" class="mt-4"></div>
+
+                <!-- Attendance Info Card (shown after successful marking) -->
+                <div id="attendanceInfo" class="mt-4" style="display: none;">
+                    <div class="glass-card text-center">
+                        <h4 id="infoTitle"></h4>
+                        <p id="infoDetails" class="text-secondary mb-0"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize webcam on page load
+    window.addEventListener('load', async () => {
+        const success = await initWebcam('video');
+        if (!success) {
+            document.getElementById('markBtn').disabled = true;
+        }
+    });
+
+    // Mark attendance function
+    async function markAttendance() {
+        const markBtn = document.getElementById('markBtn');
+        const originalText = markBtn.innerHTML;
+
+        // Disable button and show loading
+        markBtn.disabled = true;
+        markBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div> Recognizing...';
+
+        try {
+            // Capture image from video
+            const imageData = captureImage('video', 'canvas');
+            const blob = dataURLtoBlob(imageData);
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('image', blob, 'attendance.jpg');
+
+            // Send to server
+            const response = await fetch('/api/mark-attendance', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                showStatusMessage('✅ ' + result.message, 'success');
+
+                // Show attendance info
+                const infoDiv = document.getElementById('attendanceInfo');
+                const infoTitle = document.getElementById('infoTitle');
+                const infoDetails = document.getElementById('infoDetails');
+
+                if (result.action === 'check-in') {
+                    infoTitle.innerHTML = `<i class="bi bi-box-arrow-in-right"></i> Checked In`;
+                    infoTitle.style.color = 'var(--success-color)';
+                    infoDetails.innerHTML = `
+                        <strong>${result.employee}</strong><br>
+                        Status: <span class="badge badge-${result.status === 'On-time' ? 'success' : 'warning'}">${result.status}</span><br>
+                        Confidence: ${result.confidence}
+                    `;
+                } else {
+                    infoTitle.innerHTML = `<i class="bi bi-box-arrow-right"></i> Checked Out`;
+                    infoTitle.style.color = 'var(--info-color)';
+                    infoDetails.innerHTML = `
+                        <strong>${result.employee}</strong><br>
+                        Confidence: ${result.confidence}
+                    `;
+                }
+
+                infoDiv.style.display = 'block';
+
+                // Play success sound (optional)
+                playSuccessSound();
+
+            } else {
+                showStatusMessage('❌ ' + result.message, 'danger');
+                document.getElementById('attendanceInfo').style.display = 'none';
+            }
+        } catch (error) {
+            showStatusMessage('❌ Error marking attendance: ' + error.message, 'danger');
+            document.getElementById('attendanceInfo').style.display = 'none';
+        } finally {
+            // Re-enable button
+            markBtn.disabled = false;
+            markBtn.innerHTML = originalText;
+        }
+    }
+
+    // Show status message
+    function showStatusMessage(message, type) {
+        const statusDiv = document.getElementById('statusMessage');
+        statusDiv.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+
+        // Auto dismiss after 5 seconds
+        setTimeout(() => {
+            const alert = statusDiv.querySelector('.alert');
+            if (alert) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+
+    // Play success sound (optional)
+    function playSuccessSound() {
+        // You can add an audio element here if you want sound feedback
+        // const audio = new Audio('/static/sounds/success.mp3');
+        // audio.play();
+    }
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        stopWebcam();
+    });
+</script>
+{% endblock %}
